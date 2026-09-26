@@ -1,0 +1,44 @@
+/**
+ * SuperBot AI admin settings page.
+ *
+ * Loaded only on the plugin's own screen. WordPress.org asks that plugin CSS
+ * be enqueued rather than printed inline, and enqueueing is also what lets an
+ * admin dequeue it if it clashes with their own admin styling.
+ */
+
+.superbot-ai-wrap { max-width: 900px; }
+
+.superbot-ai-header { display: flex; align-items: center; gap: 12px; margin: 16px 0 20px; }
+.superbot-ai-badge { width: 40px; height: 40px; border-radius: 10px; background: #f8bf30; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.superbot-ai-header h1 { margin: 0; padding: 0; font-size: 22px; line-height: 1.2; }
+.superbot-ai-header p { margin: 2px 0 0; color: #646970; }
+
+.superbot-ai-card { background: #fff; border: 1px solid #e2e4e7; border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+.superbot-ai-card h2 { margin: 0 0 6px; font-size: 16px; }
+
+.superbot-ai-field { margin: 18px 0 0; }
+.superbot-ai-field label.superbot-ai-label { display: block; font-weight: 600; margin-bottom: 6px; }
+.superbot-ai-field input[type="text"],
+.superbot-ai-field input[type="url"] { width: 100%; max-width: 560px; }
+
+.superbot-ai-steps { margin: 12px 0 0; padding-left: 20px; color: #3c434a; }
+.superbot-ai-steps li { margin-bottom: 4px; }
+
+.superbot-ai-url-row { display: flex; gap: 8px; align-items: center; margin: 8px 0 16px; max-width: 780px; }
+.superbot-ai-url-row input { flex: 1; font-family: Consolas, Monaco, monospace; font-size: 12px; background: #f6f7f7; }
+
+.superbot-ai-copy { background: #f8bf30 !important; border-color: #f8bf30 !important; color: #1d2327 !important; font-weight: 600; }
+
+.superbot-ai-note { background: #fff8e6; border: 1px solid #f2dc9f; border-radius: 8px; padding: 10px 14px; color: #5c4a12; margin-top: 12px; }
+
+.superbot-ai-status { display: inline-block; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+.superbot-ai-status-ready { color: #0f5132; background: #d1e7dd; }
+.superbot-ai-status-waiting { color: #664d03; background: #fff3cd; }
+
+.superbot-ai-wrap .button-primary { background: #1d2327; border-color: #1d2327; }
+
+/* The admin colour schemes with a dark menu still render the content area
+   light, so only the card chrome needs adjusting for high-contrast mode. */
+@media (prefers-contrast: more) {
+  .superbot-ai-card { border-color: #1d2327; }
+}

@@ -1,0 +1,294 @@
+<?php
+/**
+ * Admin settings page.
+ *
+ * @package SuperBot_AI
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * The SuperBot AI admin screen: widget settings and the store feed URLs.
+ */
+class Superbot_AI_Settings {
+
+	const PAGE_SLUG = 'superbot';
+
+	/**
+	 * Set by add_menu(); used to load assets on this screen only.
+	 *
+	 * @var string
+	 */
+	private static $hook_suffix = '';
+
+	/**
+	 * Register the admin hooks.
+	 */
+	public static function init() {
+		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
+		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
+		add_action( 'admin_post_superbot_ai_rotate_feed_token', array( __CLASS__, 'handle_rotate_feed_token' ) );
+		add_filter(
+			'plugin_action_links_' . plugin_basename( SUPERBOT_AI_PLUGIN_FILE ),
+			array( __CLASS__, 'action_links' )
+		);
+	}
+
+	/**
+	 * Add the top-level SuperBot AI menu.
+	 */
+	public static function add_menu() {
+		self::$hook_suffix = add_menu_page(
+			__( 'SuperBot AI', 'superbot' ),
+			__( 'SuperBot AI', 'superbot' ),
+			'manage_options',
+			self::PAGE_SLUG,
+			array( __CLASS__, 'render_page' ),
+			'dashicons-format-chat',
+			58
+		);
+	}
+
+	/**
+	 * Load the settings-page CSS and JS, on that page only.
+	 *
+	 * These used to be printed inline inside render_page(). Enqueueing keeps
+	 * them out of every other admin screen, lets them be cached and versioned,
+	 * and is what the plugin guidelines ask for.
+	 *
+	 * @param string $hook_suffix Current admin screen.
+	 */
+	public static function enqueue_assets( $hook_suffix ) {
+		if ( '' === self::$hook_suffix || $hook_suffix !== self::$hook_suffix ) {
+			return;
+		}
+
+		wp_enqueue_style(
+			'superbot-ai-admin',
+			SUPERBOT_AI_PLUGIN_URL . 'assets/admin.css',
+			array(),
+			SUPERBOT_AI_VERSION
+		);
+
+		wp_enqueue_script(
+			'superbot-ai-admin',
+			SUPERBOT_AI_PLUGIN_URL . 'assets/admin.js',
+			array(),
+			SUPERBOT_AI_VERSION,
+			true
+		);
+	}
+
+	/**
+	 * Put a Settings link on the plugins list row.
+	 *
+	 * @param string[] $links Existing action links.
+	 * @return string[]
+	 */
+	public static function action_links( $links ) {
+		$settings_link = sprintf(
+			'<a href="%s">%s</a>',
+			esc_url( admin_url( 'admin.php?page=' . self::PAGE_SLUG ) ),
+			esc_html__( 'Settings', 'superbot' )
+		);
+		array_unshift( $links, $settings_link );
+		return $links;
+	}
+
+	/**
+	 * Register the settings group and its sanitizer.
+	 */
+	public static function register_settings() {
+		register_setting(
+			'superbot_ai_settings_group',
+			SUPERBOT_AI_OPTION_SETTINGS,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( __CLASS__, 'sanitize_settings' ),
+				'default'           => array(),
+			)
+		);
+	}
+
+	/**
+	 * Sanitize all settings fields.
+	 *
+	 * @param mixed $input Raw input.
+	 * @return array
+	 */
+	public static function sanitize_settings( $input ) {
+		if ( ! is_array( $input ) ) {
+			$input = array();
+		}
+
+		$clean            = array();
+		$clean['site_id'] = isset( $input['site_id'] ) ? sanitize_text_field( wp_unslash( $input['site_id'] ) ) : '';
+		$clean['enabled'] = empty( $input['enabled'] ) ? 0 : 1;
+
+		$hide_on          = isset( $input['hide_on'] ) ? sanitize_text_field( wp_unslash( $input['hide_on'] ) ) : '';
+		$tokens           = array_filter( array_map( 'trim', explode( ',', $hide_on ) ) );
+		$clean['hide_on'] = implode( ', ', $tokens );
+
+		$api_base = isset( $input['api_base'] ) ? esc_url_raw( trim( wp_unslash( $input['api_base'] ) ) ) : '';
+		if ( '' === $api_base || 0 !== strpos( $api_base, 'https://' ) ) {
+			$api_base = SUPERBOT_AI_DEFAULT_API_BASE;
+		}
+		$clean['api_base'] = untrailingslashit( $api_base );
+
+		return $clean;
+	}
+
+	/**
+	 * Rotate a token only after a WordPress admin has submitted a nonce-protected
+	 * request. A compromised feed URL can therefore be invalidated immediately.
+	 */
+	public static function handle_rotate_feed_token() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You are not allowed to do that.', 'superbot' ) );
+		}
+		check_admin_referer( 'superbot_ai_rotate_feed_token' );
+
+		superbot_ai_rotate_token();
+
+		// A one-shot transient rather than a query flag. The old ?flag=1 had to
+		// be read out of $_GET on a page load with no nonce to verify it
+		// against, and anyone could put it in a URL; this is set by the handler
+		// that actually did the work and consumed once by the reader.
+		set_transient( 'superbot_ai_rotated_' . get_current_user_id(), 1, MINUTE_IN_SECONDS );
+
+		wp_safe_redirect( add_query_arg( 'page', self::PAGE_SLUG, admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
+	/**
+	 * Render the settings page.
+	 */
+	public static function render_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$settings      = superbot_ai_get_settings();
+		$token         = superbot_ai_get_token();
+		$store_url     = add_query_arg( 'token', $token, rest_url( 'superbot/v1/store' ) );
+		$products_url  = add_query_arg( 'token', $token, rest_url( 'superbot/v1/products' ) );
+		$order_url     = add_query_arg( 'token', $token, rest_url( 'superbot/v1/order' ) );
+		$dashboard_url = 'https://superbotapp.ai/dashboard/setup-guide';
+		$widget_ready  = ! empty( $settings['enabled'] ) && '' !== trim( (string) $settings['site_id'] );
+
+		$rotated_key  = 'superbot_ai_rotated_' . get_current_user_id();
+		$just_rotated = (bool) get_transient( $rotated_key );
+		if ( $just_rotated ) {
+			delete_transient( $rotated_key );
+		}
+		?>
+		<div class="wrap superbot-ai-wrap">
+
+			<div class="superbot-ai-header">
+				<div class="superbot-ai-badge" aria-hidden="true">&#128172;</div>
+				<div>
+					<h1><?php esc_html_e( 'SuperBot AI', 'superbot' ); ?></h1>
+					<p><?php esc_html_e( 'AI support chat for your WordPress or WooCommerce store.', 'superbot' ); ?></p>
+				</div>
+			</div>
+
+			<?php if ( $just_rotated ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Your feed token was rotated. Update the URLs in SuperBot before using the old links again.', 'superbot' ); ?></p></div>
+			<?php endif; ?>
+
+			<div class="superbot-ai-card">
+				<h2><?php esc_html_e( 'Connection status', 'superbot' ); ?></h2>
+				<p>
+					<?php if ( $widget_ready ) : ?>
+						<span class="superbot-ai-status superbot-ai-status-ready"><?php esc_html_e( 'Widget active', 'superbot' ); ?></span>
+						<?php esc_html_e( 'The canonical SuperBot widget is configured for this site.', 'superbot' ); ?>
+					<?php else : ?>
+						<span class="superbot-ai-status superbot-ai-status-waiting"><?php esc_html_e( 'Needs setup', 'superbot' ); ?></span>
+						<?php esc_html_e( 'Add a Site ID and enable the widget to finish installation.', 'superbot' ); ?>
+					<?php endif; ?>
+				</p>
+				<p class="description"><?php esc_html_e( 'All conversations, knowledge, automations, team tools, analytics, and billing live in the shared SuperBot dashboard, so your WooCommerce store receives the same full product as every other platform.', 'superbot' ); ?></p>
+				<p><a class="button button-primary" href="<?php echo esc_url( $dashboard_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open SuperBot dashboard', 'superbot' ); ?></a></p>
+			</div>
+
+			<div class="superbot-ai-card">
+				<h2><?php esc_html_e( 'Getting started', 'superbot' ); ?></h2>
+				<ol class="superbot-ai-steps">
+					<li><?php esc_html_e( 'Open the SuperBot dashboard setup guide and copy your Site ID.', 'superbot' ); ?></li>
+					<li><?php esc_html_e( 'Paste the Site ID below and save. The chat widget appears on your public site.', 'superbot' ); ?></li>
+					<li><?php esc_html_e( 'Optionally, connect the secure store feeds below so SuperBot can answer product and order questions.', 'superbot' ); ?></li>
+				</ol>
+				<p><a href="<?php echo esc_url( $dashboard_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open setup guide', 'superbot' ); ?></a></p>
+			</div>
+
+			<form method="post" action="options.php">
+				<?php settings_fields( 'superbot_ai_settings_group' ); ?>
+				<div class="superbot-ai-card">
+					<h2><?php esc_html_e( 'Widget settings', 'superbot' ); ?></h2>
+					<div class="superbot-ai-field">
+						<label class="superbot-ai-label" for="superbot-ai-site-id"><?php esc_html_e( 'Site ID', 'superbot' ); ?></label>
+						<input type="text" id="superbot-ai-site-id" name="<?php echo esc_attr( SUPERBOT_AI_OPTION_SETTINGS ); ?>[site_id]" value="<?php echo esc_attr( $settings['site_id'] ); ?>" placeholder="<?php esc_attr_e( 'Paste your Site ID here', 'superbot' ); ?>" />
+						<p class="description"><?php esc_html_e( 'Your SuperBot workspace UUID. Find it in the setup guide.', 'superbot' ); ?></p>
+					</div>
+					<div class="superbot-ai-field">
+						<label for="superbot-ai-enabled"><input type="checkbox" id="superbot-ai-enabled" name="<?php echo esc_attr( SUPERBOT_AI_OPTION_SETTINGS ); ?>[enabled]" value="1" <?php checked( ! empty( $settings['enabled'] ) ); ?> /> <?php esc_html_e( 'Enable widget', 'superbot' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Show the SuperBot chat widget on your public site.', 'superbot' ); ?></p>
+					</div>
+					<div class="superbot-ai-field">
+						<label class="superbot-ai-label" for="superbot-ai-hide-on"><?php esc_html_e( 'Hide on specific pages', 'superbot' ); ?></label>
+						<input type="text" id="superbot-ai-hide-on" name="<?php echo esc_attr( SUPERBOT_AI_OPTION_SETTINGS ); ?>[hide_on]" value="<?php echo esc_attr( $settings['hide_on'] ); ?>" placeholder="<?php esc_attr_e( 'e.g. checkout, privacy-policy, 42', 'superbot' ); ?>" />
+						<p class="description"><?php esc_html_e( 'Comma-separated page slugs or IDs where the widget should not appear. Optional.', 'superbot' ); ?></p>
+					</div>
+					<div class="superbot-ai-field">
+						<label class="superbot-ai-label" for="superbot-ai-api-base"><?php esc_html_e( 'API base (advanced)', 'superbot' ); ?></label>
+						<input type="url" id="superbot-ai-api-base" name="<?php echo esc_attr( SUPERBOT_AI_OPTION_SETTINGS ); ?>[api_base]" value="<?php echo esc_attr( $settings['api_base'] ); ?>" />
+						<p class="description"><?php esc_html_e( 'Leave as the default unless SuperBot support asks you to change it.', 'superbot' ); ?></p>
+					</div>
+					<div class="superbot-ai-field"><?php submit_button( __( 'Save settings', 'superbot' ), 'primary', 'submit', false ); ?></div>
+				</div>
+			</form>
+
+			<div class="superbot-ai-card">
+				<h2><?php esc_html_e( 'Store-aware answers (AI Connect)', 'superbot' ); ?></h2>
+				<p class="description"><?php esc_html_e( 'Paste these private URLs into SuperBot Dashboard -> Settings -> AI Connect. The catalog endpoint supports page, per_page, and include_variations=1.', 'superbot' ); ?></p>
+				<?php self::render_copy_field( 'superbot-ai-store-url', __( 'Store metadata API URL', 'superbot' ), $store_url ); ?>
+				<?php self::render_copy_field( 'superbot-ai-products-url', __( 'Products API URL', 'superbot' ), $products_url ); ?>
+				<?php self::render_copy_field( 'superbot-ai-order-url', __( 'Orders API URL', 'superbot' ), $order_url ); ?>
+
+				<?php if ( ! superbot_ai_woocommerce_active() ) : ?>
+					<div class="superbot-ai-note"><?php esc_html_e( 'WooCommerce is not active. The catalog feed shares recent posts and pages instead, and order lookup is unavailable until WooCommerce is installed.', 'superbot' ); ?></div>
+				<?php endif; ?>
+				<div class="superbot-ai-note"><?php esc_html_e( 'Keep these URLs private. They include a unique read-only token. Addresses and payment details are never returned by the order endpoint.', 'superbot' ); ?></div>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top: 14px;">
+					<input type="hidden" name="action" value="superbot_ai_rotate_feed_token" />
+					<?php wp_nonce_field( 'superbot_ai_rotate_feed_token' ); ?>
+					<button type="submit" class="button"><?php esc_html_e( 'Rotate feed token', 'superbot' ); ?></button>
+				</form>
+			</div>
+
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render a token-bearing, admin-only copy field.
+	 *
+	 * @param string $id Field id.
+	 * @param string $label Field label.
+	 * @param string $url URL.
+	 */
+	private static function render_copy_field( $id, $label, $url ) {
+		?>
+		<div class="superbot-ai-field">
+			<label class="superbot-ai-label" for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label>
+			<div class="superbot-ai-url-row">
+				<input type="text" id="<?php echo esc_attr( $id ); ?>" readonly value="<?php echo esc_attr( $url ); ?>" />
+				<button type="button" class="button superbot-ai-copy" data-superbot-copy="<?php echo esc_attr( $id ); ?>" data-label-idle="<?php esc_attr_e( 'Copy', 'superbot' ); ?>" data-label-copied="<?php esc_attr_e( 'Copied', 'superbot' ); ?>"><?php esc_html_e( 'Copy', 'superbot' ); ?></button>
+			</div>
+		</div>
+		<?php
+	}
+}
