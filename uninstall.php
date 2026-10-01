@@ -26,7 +26,7 @@ if ( is_array( $superbot_ai_settings ) && ! empty( $superbot_ai_settings['site_i
 					'event'          => 'uninstalled',
 					'site_id'        => trim( (string) $superbot_ai_settings['site_id'] ),
 					'site_url'       => home_url( '/' ),
-					'plugin_version' => '1.3.0',
+					'plugin_version' => '1.3.1',
 					'wp_version'     => get_bloginfo( 'version' ),
 				)
 			),
@@ -37,6 +37,8 @@ if ( is_array( $superbot_ai_settings ) && ! empty( $superbot_ai_settings['site_i
 delete_option( 'superbot_ai_settings' );
 delete_option( 'superbot_ai_feed_token' );
 delete_option( 'superbot_ai_status_version' );
+delete_option( 'superbot_ai_connected_at' );
+delete_metadata( 'user', 0, 'superbot_ai_review_notice_dismissed', '', true );
 
 // Failed-order-lookup counters (one options row per caller per window).
 global $wpdb;

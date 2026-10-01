@@ -16,6 +16,17 @@ class Superbot_AI_Settings {
 
 	const PAGE_SLUG = 'superbot';
 
+	/** User meta set once an admin answers the review notice (either button). */
+	const REVIEW_DISMISSED_META = 'superbot_ai_review_notice_dismissed';
+
+	/** Nonce action and admin-ajax / admin-post action for the review notice. */
+	const REVIEW_ACTION = 'superbot_ai_dismiss_review';
+
+	/** Days connected before the review notice may appear. */
+	const REVIEW_AFTER_DAYS = 7;
+
+	const WORDPRESS_ORG_REVIEW_URL = 'https://wordpress.org/support/plugin/superbot/reviews/#new-post';
+
 	/**
 	 * Set by add_menu(); used to load assets on this screen only.
 	 *
@@ -31,6 +42,9 @@ class Superbot_AI_Settings {
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
 		add_action( 'admin_post_superbot_ai_rotate_feed_token', array( __CLASS__, 'handle_rotate_feed_token' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'render_review_notice' ) );
+		add_action( 'wp_ajax_' . self::REVIEW_ACTION, array( __CLASS__, 'ajax_dismiss_review' ) );
+		add_action( 'admin_post_' . self::REVIEW_ACTION, array( __CLASS__, 'handle_dismiss_review' ) );
 		add_filter(
 			'plugin_action_links_' . plugin_basename( SUPERBOT_AI_PLUGIN_FILE ),
 			array( __CLASS__, 'action_links' )
@@ -179,6 +193,117 @@ class Superbot_AI_Settings {
 	}
 
 	/**
+	 * Where to send a reviewer, or '' when this build has nowhere to send one.
+	 * The WooCommerce.com build only links out if it defines its own product
+	 * review URL (SUPERBOT_AI_WOO_REVIEW_URL); otherwise the notice is hidden.
+	 *
+	 * @return string
+	 */
+	private static function review_url() {
+		if ( 'woocommerce.com' === SUPERBOT_AI_DISTRIBUTION ) {
+			if ( defined( 'SUPERBOT_AI_WOO_REVIEW_URL' ) && is_string( SUPERBOT_AI_WOO_REVIEW_URL ) && 0 === strpos( SUPERBOT_AI_WOO_REVIEW_URL, 'https://' ) ) {
+				return SUPERBOT_AI_WOO_REVIEW_URL;
+			}
+			return '';
+		}
+		return self::WORDPRESS_ORG_REVIEW_URL;
+	}
+
+	/**
+	 * Whether the current admin should see the review notice: on this plugin's
+	 * own screen only, connected for at least a week, never answered before.
+	 *
+	 * @return bool
+	 */
+	private static function should_show_review_notice() {
+		if ( '' === self::$hook_suffix || ! current_user_can( 'manage_options' ) ) {
+			return false;
+		}
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || $screen->id !== self::$hook_suffix ) {
+			return false;
+		}
+		if ( '' === self::review_url() ) {
+			return false;
+		}
+		if ( get_user_meta( get_current_user_id(), self::REVIEW_DISMISSED_META, true ) ) {
+			return false;
+		}
+
+		$settings = superbot_ai_get_settings();
+		if ( '' === trim( (string) $settings['site_id'] ) ) {
+			return false;
+		}
+		$connected_at = (int) get_option( SUPERBOT_AI_OPTION_CONNECTED_AT, 0 );
+		if ( $connected_at <= 0 ) {
+			// Connected before this version recorded the time: start the
+			// week now rather than asking straight away.
+			superbot_ai_mark_connected();
+			return false;
+		}
+		return ( time() - $connected_at ) >= self::REVIEW_AFTER_DAYS * DAY_IN_SECONDS;
+	}
+
+	/**
+	 * One-time review notice on the SuperBot AI screen. Both buttons dismiss it
+	 * for good; nothing is unlocked or withheld either way.
+	 */
+	public static function render_review_notice() {
+		if ( ! self::should_show_review_notice() ) {
+			return;
+		}
+		$dismiss_url = wp_nonce_url(
+			add_query_arg( 'action', self::REVIEW_ACTION, admin_url( 'admin-post.php' ) ),
+			self::REVIEW_ACTION
+		);
+		?>
+		<div class="notice notice-info superbot-ai-review-notice" data-superbot-review-notice data-ajax-url="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" data-action="<?php echo esc_attr( self::REVIEW_ACTION ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( self::REVIEW_ACTION ) ); ?>">
+			<?php if ( 'woocommerce.com' === SUPERBOT_AI_DISTRIBUTION ) : ?>
+				<p><?php esc_html_e( "SuperBot has been answering your visitors for a week. If it's helping, a short review on WooCommerce.com helps other store owners find it.", 'superbot' ); ?></p>
+			<?php else : ?>
+				<p><?php esc_html_e( "SuperBot has been answering your visitors for a week. If it's helping, a short review on WordPress.org helps other site owners find it.", 'superbot' ); ?></p>
+			<?php endif; ?>
+			<p>
+				<a class="button button-primary" href="<?php echo esc_url( self::review_url() ); ?>" target="_blank" rel="noopener noreferrer" data-superbot-review-dismiss><?php esc_html_e( 'Leave a review', 'superbot' ); ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'superbot' ); ?></span></a>
+				<a class="button" href="<?php echo esc_url( $dismiss_url ); ?>" data-superbot-review-dismiss data-superbot-review-close><?php esc_html_e( "Don't show again", 'superbot' ); ?></a>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Record the current admin's answer to the review notice.
+	 */
+	private static function dismiss_review_for_current_user() {
+		update_user_meta( get_current_user_id(), self::REVIEW_DISMISSED_META, time() );
+	}
+
+	/**
+	 * admin-ajax: dismiss the review notice (used by both buttons with JS).
+	 */
+	public static function ajax_dismiss_review() {
+		check_ajax_referer( self::REVIEW_ACTION, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+		self::dismiss_review_for_current_user();
+		wp_send_json_success();
+	}
+
+	/**
+	 * admin-post: no-JS fallback for "Don't show again".
+	 */
+	public static function handle_dismiss_review() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You are not allowed to do that.', 'superbot' ) );
+		}
+		check_admin_referer( self::REVIEW_ACTION );
+		self::dismiss_review_for_current_user();
+		wp_safe_redirect( add_query_arg( 'page', self::PAGE_SLUG, admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
+	/**
 	 * Render the settings page.
 	 */
 	public static function render_page() {
@@ -209,6 +334,8 @@ class Superbot_AI_Settings {
 					<p><?php esc_html_e( 'AI support chat for your WordPress or WooCommerce store.', 'superbot' ); ?></p>
 				</div>
 			</div>
+			<?php // WordPress moves admin notices to just after this marker, so they sit below the header instead of splitting it. ?>
+			<hr class="wp-header-end">
 
 			<?php if ( $just_rotated ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Your feed token was rotated. Update the URLs in SuperBot before using the old links again.', 'superbot' ); ?></p></div>

@@ -3,7 +3,7 @@
  * Plugin Name:       SuperBot AI Chatbot & Live Chat
  * Plugin URI:        https://superbotapp.ai/ai-chatbot-for/wordpress
  * Description:       Add the SuperBot AI support chat widget to your WordPress or WooCommerce store, with optional store-aware answers about products and orders.
- * Version:           1.3.0
+ * Version:           1.3.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * WC requires at least: 8.0
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SUPERBOT_AI_VERSION', '1.3.0' );
+define( 'SUPERBOT_AI_VERSION', '1.3.1' );
 define( 'SUPERBOT_AI_OPTION_STATUS_VERSION', 'superbot_ai_status_version' );
 define( 'SUPERBOT_AI_PLUGIN_FILE', __FILE__ );
 define( 'SUPERBOT_AI_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -29,6 +29,8 @@ define( 'SUPERBOT_AI_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'SUPERBOT_AI_DEFAULT_API_BASE', 'https://superbotapp.ai' );
 define( 'SUPERBOT_AI_OPTION_SETTINGS', 'superbot_ai_settings' );
 define( 'SUPERBOT_AI_OPTION_TOKEN', 'superbot_ai_feed_token' );
+// Unix time a Site ID was first saved; drives the one-week review notice.
+define( 'SUPERBOT_AI_OPTION_CONNECTED_AT', 'superbot_ai_connected_at' );
 
 // Which store distributed this copy. The WooCommerce.com Marketplace build adds
 // includes/distribution.php, defining 'woocommerce.com', so plan upgrades go
@@ -189,12 +191,40 @@ function superbot_ai_send_status( $event, $settings = null ) {
 function superbot_ai_on_settings_updated( $old_value, $value ) {
 	$old_id = is_array( $old_value ) && isset( $old_value['site_id'] ) ? trim( (string) $old_value['site_id'] ) : '';
 	$new_id = is_array( $value ) && isset( $value['site_id'] ) ? trim( (string) $value['site_id'] ) : '';
+	if ( '' !== $new_id ) {
+		superbot_ai_mark_connected();
+	}
 	if ( '' !== $new_id && $new_id !== $old_id ) {
 		superbot_ai_send_status( 'connected', $value );
 		update_option( SUPERBOT_AI_OPTION_STATUS_VERSION, SUPERBOT_AI_VERSION, false );
 	}
 }
 add_action( 'update_option_' . SUPERBOT_AI_OPTION_SETTINGS, 'superbot_ai_on_settings_updated', 10, 2 );
+
+/**
+ * The settings option can also be created (rather than updated) with a Site ID,
+ * e.g. when it was deleted after activation. Start the connected clock then too.
+ *
+ * @param string $option Option name.
+ * @param mixed  $value  New settings.
+ */
+function superbot_ai_on_settings_added( $option, $value ) {
+	if ( is_array( $value ) && isset( $value['site_id'] ) && '' !== trim( (string) $value['site_id'] ) ) {
+		superbot_ai_mark_connected();
+	}
+}
+add_action( 'add_option_' . SUPERBOT_AI_OPTION_SETTINGS, 'superbot_ai_on_settings_added', 10, 2 );
+
+/**
+ * Record when this site was first connected (a Site ID saved). Written once;
+ * later Site ID changes keep the original time. Local only, never sent.
+ */
+function superbot_ai_mark_connected() {
+	if ( (int) get_option( SUPERBOT_AI_OPTION_CONNECTED_AT, 0 ) > 0 ) {
+		return;
+	}
+	update_option( SUPERBOT_AI_OPTION_CONNECTED_AT, time(), false );
+}
 
 /**
  * Sites connected before 1.3.0 never reported their connection; report it once

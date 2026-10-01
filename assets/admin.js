@@ -63,4 +63,31 @@
 		},
 		true
 	);
+
+	// Review notice: either button dismisses it for good. "Leave a review"
+	// still opens WordPress.org in a new tab; "Don't show again" falls back to
+	// its nonce-protected admin-post link when fetch is unavailable.
+	document.addEventListener( 'click', function ( event ) {
+		var control = event.target.closest( '[data-superbot-review-dismiss]' );
+		if ( ! control ) {
+			return;
+		}
+		var notice = control.closest( '[data-superbot-review-notice]' );
+		if ( ! notice || ! window.fetch || ! window.FormData ) {
+			return;
+		}
+		if ( control.hasAttribute( 'data-superbot-review-close' ) ) {
+			event.preventDefault();
+		}
+		var body = new window.FormData();
+		body.append( 'action', notice.getAttribute( 'data-action' ) );
+		body.append( 'nonce', notice.getAttribute( 'data-nonce' ) );
+		window.fetch( notice.getAttribute( 'data-ajax-url' ), {
+			method: 'POST',
+			credentials: 'same-origin',
+			body: body,
+			keepalive: true
+		} ).catch( function () {} );
+		notice.parentNode.removeChild( notice );
+	} );
 } )();
