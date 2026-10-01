@@ -3,9 +3,11 @@
  * Plugin Name:       SuperBot AI Chatbot & Live Chat
  * Plugin URI:        https://superbotapp.ai/ai-chatbot-for/wordpress
  * Description:       Add the SuperBot AI support chat widget to your WordPress or WooCommerce store, with optional store-aware answers about products and orders.
- * Version:           1.2.1
+ * Version:           1.2.2
  * Requires at least: 6.0
  * Requires PHP:      7.4
+ * WC requires at least: 8.0
+ * WC tested up to:   11.1
  * Author:            SuperBot
  * Author URI:        https://superbotapp.ai
  * License:           GPLv2 or later
@@ -19,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SUPERBOT_AI_VERSION', '1.2.1' );
+define( 'SUPERBOT_AI_VERSION', '1.2.2' );
 define( 'SUPERBOT_AI_PLUGIN_FILE', __FILE__ );
 define( 'SUPERBOT_AI_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SUPERBOT_AI_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -127,11 +129,15 @@ function superbot_ai_activate() {
 register_activation_hook( __FILE__, 'superbot_ai_activate' );
 
 /**
- * Declare compatibility with WooCommerce High-Performance Order Storage (HPOS).
+ * Declare compatibility with WooCommerce High-Performance Order Storage (HPOS)
+ * and the block-based Cart and Checkout. The plugin never touches cart or
+ * checkout, but WooCommerce flags any extension that has not declared it as
+ * incompatible with the default block checkout.
  */
 function superbot_ai_declare_hpos_compatibility() {
 	if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
 		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', __FILE__, true );
 	}
 }
 add_action( 'before_woocommerce_init', 'superbot_ai_declare_hpos_compatibility' );

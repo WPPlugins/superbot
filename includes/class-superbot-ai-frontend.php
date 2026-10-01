@@ -61,6 +61,8 @@ class Superbot_AI_Frontend {
 		/**
 		 * Filter whether the SuperBot widget should render on this request.
 		 *
+		 * @since 1.0.0
+		 *
 		 * @param bool $show Whether to show the widget.
 		 */
 		return (bool) apply_filters( 'superbot_ai_show_widget', true );

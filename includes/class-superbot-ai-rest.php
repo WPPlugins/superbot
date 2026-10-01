@@ -349,6 +349,8 @@ class Superbot_AI_REST {
 		/**
 		 * Filter a public product item before it is sent to SuperBot.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param array      $item Product data.
 		 * @param WC_Product $product Product instance.
 		 */
@@ -463,6 +465,58 @@ class Superbot_AI_REST {
 	}
 
 	/**
+	 * Ids of orders whose customer-facing number (order meta `_order_number`,
+	 * as written by sequential-numbering plugins) equals the requested number.
+	 *
+	 * @since 1.2.2
+	 *
+	 * @param string $wanted Customer-facing order number.
+	 * @return int[]
+	 */
+	private static function find_order_ids_by_number_meta( $wanted ) {
+		$query = array(
+			'limit'   => 5,
+			'return'  => 'ids',
+			'orderby' => 'date',
+			'order'   => 'DESC',
+		);
+
+		$hpos = class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' )
+			&& \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+
+		if ( $hpos ) {
+			// HPOS supports meta_query directly. Bounded to 5 rows and only
+			// reached when the id lookup already missed.
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			$query['meta_query'] = array(
+				array(
+					'key'   => '_order_number',
+					'value' => $wanted,
+				),
+			);
+			return wc_get_orders( $query );
+		}
+
+		// The legacy posts datastore rejects meta_query ("called incorrectly"
+		// since WooCommerce 9.2) and ignores it, so map the lookup onto the
+		// WP_Query arguments that datastore does pass through.
+		$map = static function ( $wp_query_args, $query_vars ) use ( $wanted ) {
+			if ( ! empty( $query_vars['superbot_order_number'] ) ) {
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				$wp_query_args['meta_key']   = '_order_number';
+				$wp_query_args['meta_value'] = $wanted; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			}
+			return $wp_query_args;
+		};
+		add_filter( 'woocommerce_order_data_store_cpt_get_orders_query', $map, 10, 2 );
+		$query['superbot_order_number'] = $wanted;
+		$ids = wc_get_orders( $query );
+		remove_filter( 'woocommerce_order_data_store_cpt_get_orders_query', $map, 10 );
+
+		return $ids;
+	}
+
+	/**
 	 * Resolve what the customer calls their order number to a WC_Order.
 	 *
 	 * On a stock store the order number is the post id, so wc_get_order() is
@@ -492,25 +546,7 @@ class Superbot_AI_REST {
 		}
 
 		// Sequential-number stores keep the displayed number in order meta.
-		$matches = wc_get_orders(
-			array(
-				'limit'      => 5,
-				'return'     => 'ids',
-				'orderby'    => 'date',
-				'order'      => 'DESC',
-				// A meta_query is the only way to find an order by the number a
-				// sequential-numbering plugin shows the customer. It is bounded
-				// to 5 rows and only runs when the id lookup already missed, so
-				// the common case never reaches it.
-				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-				'meta_query' => array(
-					array(
-						'key'   => '_order_number',
-						'value' => $wanted,
-					),
-				),
-			)
-		);
+		$matches = self::find_order_ids_by_number_meta( $wanted );
 
 		foreach ( (array) $matches as $match_id ) {
 			$order = wc_get_order( $match_id );

@@ -4,7 +4,9 @@ Tags: chatbot, ai chatbot, woocommerce, live chat, customer support
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.1
+WC requires at least: 8.0
+WC tested up to: 11.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -87,6 +89,11 @@ Yes. Return false from the `superbot_ai_show_widget` filter to suppress it for a
 6. The SuperBot AI plugin screen in WordPress admin: connection status and Site ID.
 
 == Changelog ==
+
+= 1.2.2 =
+* Declares compatibility with the WooCommerce block-based Cart and Checkout, so WooCommerce no longer flags SuperBot as incompatible with the default checkout. The plugin does not modify cart or checkout.
+* Adds WooCommerce version headers (tested up to WooCommerce 11.1).
+* Order lookup by a customer-facing order number (from sequential-numbering plugins) now works on stores using the legacy order storage. WooCommerce ignored the previous query there and logged a "called incorrectly" notice; HPOS stores were unaffected.
 
 = 1.2.1 =
 * Text domain is now `superbot`, matching the plugin slug, so the directory can translate the plugin.
