@@ -3,7 +3,7 @@
  * Plugin Name:       SuperBot AI Chatbot & Live Chat
  * Plugin URI:        https://superbotapp.ai/ai-chatbot-for/wordpress
  * Description:       Add the SuperBot AI support chat widget to your WordPress or WooCommerce store, with optional store-aware answers about products and orders.
- * Version:           1.2.2
+ * Version:           1.3.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * WC requires at least: 8.0
@@ -21,13 +21,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SUPERBOT_AI_VERSION', '1.2.2' );
+define( 'SUPERBOT_AI_VERSION', '1.3.0' );
+define( 'SUPERBOT_AI_OPTION_STATUS_VERSION', 'superbot_ai_status_version' );
 define( 'SUPERBOT_AI_PLUGIN_FILE', __FILE__ );
 define( 'SUPERBOT_AI_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SUPERBOT_AI_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'SUPERBOT_AI_DEFAULT_API_BASE', 'https://superbotapp.ai' );
 define( 'SUPERBOT_AI_OPTION_SETTINGS', 'superbot_ai_settings' );
 define( 'SUPERBOT_AI_OPTION_TOKEN', 'superbot_ai_feed_token' );
+
+// Which store distributed this copy. The WooCommerce.com Marketplace build adds
+// includes/distribution.php, defining 'woocommerce.com', so plan upgrades go
+// through WooCommerce.com billing as the Marketplace requires.
+if ( file_exists( SUPERBOT_AI_PLUGIN_DIR . 'includes/distribution.php' ) ) {
+	require_once SUPERBOT_AI_PLUGIN_DIR . 'includes/distribution.php';
+}
+if ( ! defined( 'SUPERBOT_AI_DISTRIBUTION' ) ) {
+	define( 'SUPERBOT_AI_DISTRIBUTION', 'wordpress.org' );
+}
 
 require_once SUPERBOT_AI_PLUGIN_DIR . 'includes/class-superbot-ai-settings.php';
 require_once SUPERBOT_AI_PLUGIN_DIR . 'includes/class-superbot-ai-frontend.php';
@@ -127,6 +138,86 @@ function superbot_ai_activate() {
 	}
 }
 register_activation_hook( __FILE__, 'superbot_ai_activate' );
+
+/**
+ * Tell SuperBot about a change to this site's connection: connected (a Site ID
+ * was saved), deactivated or uninstalled. Sent only when a Site ID is set, so
+ * nothing leaves the site before the owner connects it. The notice contains
+ * the event, Site ID, site address and plugin/WordPress/WooCommerce versions,
+ * and is described under "External services" in readme.txt.
+ *
+ * @param string     $event    connected | deactivated | uninstalled.
+ * @param array|null $settings Settings to use instead of the stored ones.
+ */
+function superbot_ai_send_status( $event, $settings = null ) {
+	$settings = is_array( $settings ) ? wp_parse_args( $settings, superbot_ai_get_settings() ) : superbot_ai_get_settings();
+	$site_id  = trim( (string) $settings['site_id'] );
+	if ( '' === $site_id ) {
+		return;
+	}
+	$api_base = esc_url_raw( untrailingslashit( (string) $settings['api_base'] ) );
+	if ( '' === $api_base ) {
+		$api_base = SUPERBOT_AI_DEFAULT_API_BASE;
+	}
+	wp_remote_post(
+		$api_base . '/api/plugin/status',
+		array(
+			'timeout'  => 3,
+			'blocking' => false,
+			'headers'  => array( 'Content-Type' => 'application/json' ),
+			'body'     => wp_json_encode(
+				array(
+					'event'          => $event,
+					'site_id'        => $site_id,
+					'site_url'       => home_url( '/' ),
+					'plugin_version' => SUPERBOT_AI_VERSION,
+					'wp_version'     => get_bloginfo( 'version' ),
+					'woocommerce'    => superbot_ai_woocommerce_active(),
+					'distribution'   => SUPERBOT_AI_DISTRIBUTION,
+				)
+			),
+		)
+	);
+}
+
+/**
+ * A Site ID was saved or changed: report the connection.
+ *
+ * @param mixed $old_value Previous settings.
+ * @param mixed $value     New settings.
+ */
+function superbot_ai_on_settings_updated( $old_value, $value ) {
+	$old_id = is_array( $old_value ) && isset( $old_value['site_id'] ) ? trim( (string) $old_value['site_id'] ) : '';
+	$new_id = is_array( $value ) && isset( $value['site_id'] ) ? trim( (string) $value['site_id'] ) : '';
+	if ( '' !== $new_id && $new_id !== $old_id ) {
+		superbot_ai_send_status( 'connected', $value );
+		update_option( SUPERBOT_AI_OPTION_STATUS_VERSION, SUPERBOT_AI_VERSION, false );
+	}
+}
+add_action( 'update_option_' . SUPERBOT_AI_OPTION_SETTINGS, 'superbot_ai_on_settings_updated', 10, 2 );
+
+/**
+ * Sites connected before 1.3.0 never reported their connection; report it once
+ * after each update, from an admin page load.
+ */
+function superbot_ai_report_existing_connection() {
+	if ( get_option( SUPERBOT_AI_OPTION_STATUS_VERSION ) === SUPERBOT_AI_VERSION ) {
+		return;
+	}
+	update_option( SUPERBOT_AI_OPTION_STATUS_VERSION, SUPERBOT_AI_VERSION, false );
+	superbot_ai_send_status( 'connected' );
+}
+add_action( 'admin_init', 'superbot_ai_report_existing_connection' );
+
+/**
+ * Deactivation: report it, so the owner's SuperBot dashboard stops counting
+ * this site as installed.
+ */
+function superbot_ai_deactivate() {
+	superbot_ai_send_status( 'deactivated' );
+	delete_option( SUPERBOT_AI_OPTION_STATUS_VERSION );
+}
+register_deactivation_hook( __FILE__, 'superbot_ai_deactivate' );
 
 /**
  * Declare compatibility with WooCommerce High-Performance Order Storage (HPOS)

@@ -38,9 +38,24 @@ class Superbot_AI_Settings {
 	}
 
 	/**
-	 * Add the top-level SuperBot AI menu.
+	 * Add the SuperBot AI admin page.
+	 *
+	 * The WooCommerce.com Marketplace forbids branded top-level menus, so that
+	 * build files the page under WooCommerce (or Settings without WooCommerce).
+	 * The admin.php?page= URL is the same either way.
 	 */
 	public static function add_menu() {
+		if ( 'woocommerce.com' === SUPERBOT_AI_DISTRIBUTION ) {
+			self::$hook_suffix = (string) add_submenu_page(
+				class_exists( 'WooCommerce' ) ? 'woocommerce' : 'options-general.php',
+				__( 'SuperBot AI', 'superbot' ),
+				__( 'SuperBot AI', 'superbot' ),
+				'manage_options',
+				self::PAGE_SLUG,
+				array( __CLASS__, 'render_page' )
+			);
+			return;
+		}
 		self::$hook_suffix = add_menu_page(
 			__( 'SuperBot AI', 'superbot' ),
 			__( 'SuperBot AI', 'superbot' ),
@@ -211,7 +226,12 @@ class Superbot_AI_Settings {
 					<?php endif; ?>
 				</p>
 				<p class="description"><?php esc_html_e( 'All conversations, knowledge, automations, team tools, analytics, and billing live in the shared SuperBot dashboard, so your WooCommerce store receives the same full product as every other platform.', 'superbot' ); ?></p>
-				<p><a class="button button-primary" href="<?php echo esc_url( $dashboard_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open SuperBot dashboard', 'superbot' ); ?></a></p>
+				<p>
+					<a class="button button-primary" href="<?php echo esc_url( $dashboard_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open SuperBot dashboard', 'superbot' ); ?></a>
+					<?php if ( 'woocommerce.com' === SUPERBOT_AI_DISTRIBUTION ) : ?>
+						<a class="button" href="<?php echo esc_url( 'https://superbotapp.ai/dashboard/billing?via=woocommerce' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Plans & billing (WooCommerce.com)', 'superbot' ); ?></a>
+					<?php endif; ?>
+				</p>
 			</div>
 
 			<div class="superbot-ai-card">

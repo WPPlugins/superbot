@@ -6,7 +6,7 @@ Tested up to: 7.1
 Requires PHP: 7.4
 WC requires at least: 8.0
 WC tested up to: 11.1
-Stable tag: 1.2.2
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,14 +31,14 @@ For WooCommerce, the plugin also exposes secure, read-only feeds that SuperBot c
 
 **What the plugin does not do**
 
-It stores no customer conversations in your database, creates no tables, and adds no tracking. It stores two options: your settings and one read-only feed token. Uninstalling removes both.
+It stores no customer conversations in your database, creates no tables, and does not track your visitors. It stores three options: your settings, one read-only feed token and the version that last reported its connection. Uninstalling removes all three.
 
 == External services ==
 
 This plugin connects to SuperBot at `superbotapp.ai` to provide the chat widget.
 
 * What it does: after you enter a Site ID and enable the widget, public pages load the SuperBot widget script. Messages typed by visitors are sent to and processed by SuperBot.
-* What data is sent and when: no data is sent until you add a Site ID and enable the widget. The WordPress admin area makes no external requests. Store feeds are only read when you explicitly copy their private URLs into your SuperBot configuration.
+* What data is sent and when: no data is sent until you add a Site ID. After that, public pages load the widget when it is enabled, and the plugin sends a short connection notice to `superbotapp.ai/api/plugin/status` when you save or change the Site ID, once after each plugin update, and when you deactivate or delete the plugin. The notice contains only the event, your Site ID, your site address, and the plugin, WordPress and WooCommerce versions, so your SuperBot dashboard knows which sites are connected. Store feeds are only read when you explicitly copy their private URLs into your SuperBot configuration.
 * Service provider: SuperBot - [terms of service](https://superbotapp.ai/legal/terms), [privacy policy](https://superbotapp.ai/legal/privacy).
 
 == Installation ==
@@ -69,7 +69,7 @@ Yes, and it is the better option. Every endpoint accepts `X-Superbot-Token`. The
 
 = Does the plugin call external services? =
 
-Only after you enable the widget with a Site ID: public pages then load the widget from superbotapp.ai and visitor chat messages are processed by SuperBot. The WordPress admin area makes no external calls.
+Only after you add a Site ID: public pages then load the widget from superbotapp.ai and visitor chat messages are processed by SuperBot, and the plugin sends a short connection notice (event, Site ID, site address, versions) when you connect, update, deactivate or delete it. See External services.
 
 = Can I hide the chat on certain pages? =
 
@@ -89,6 +89,9 @@ Yes. Return false from the `superbot_ai_show_widget` filter to suppress it for a
 6. The SuperBot AI plugin screen in WordPress admin: connection status and Site ID.
 
 == Changelog ==
+
+= 1.3.0 =
+* Your SuperBot dashboard now knows which sites are connected: after you add a Site ID, the plugin sends a short connection notice when you connect, update, deactivate or delete it. Nothing is sent before a Site ID is set. Details under External services.
 
 = 1.2.2 =
 * Declares compatibility with the WooCommerce block-based Cart and Checkout, so WooCommerce no longer flags SuperBot as incompatible with the default checkout. The plugin does not modify cart or checkout.
@@ -117,6 +120,9 @@ Yes. Return false from the `superbot_ai_show_widget` filter to suppress it for a
 * Initial release: widget injection, settings page, secure products and order-status feeds for AI Connect.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Connected sites now report connect, deactivate and uninstall to your SuperBot dashboard (event, Site ID, site address, versions only).
 
 = 1.2.0 =
 Fixes catalog paging on sites without WooCommerce and order lookup on stores with sequential order numbers. Adds rate limiting to order lookups. Existing Site IDs and feed URLs keep working.
