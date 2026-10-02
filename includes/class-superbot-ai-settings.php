@@ -341,6 +341,8 @@ class Superbot_AI_Settings {
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Your feed token was rotated. Update the URLs in SuperBot before using the old links again.', 'superbot' ); ?></p></div>
 			<?php endif; ?>
 
+			<?php self::render_checklist( $settings, $dashboard_url ); ?>
+
 			<div class="superbot-ai-card">
 				<h2><?php esc_html_e( 'Connection status', 'superbot' ); ?></h2>
 				<p>
@@ -359,16 +361,6 @@ class Superbot_AI_Settings {
 						<a class="button" href="<?php echo esc_url( 'https://superbotapp.ai/dashboard/billing?via=woocommerce' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Plans & billing (WooCommerce.com)', 'superbot' ); ?></a>
 					<?php endif; ?>
 				</p>
-			</div>
-
-			<div class="superbot-ai-card">
-				<h2><?php esc_html_e( 'Getting started', 'superbot' ); ?></h2>
-				<ol class="superbot-ai-steps">
-					<li><?php esc_html_e( 'Open the SuperBot dashboard setup guide and copy your Site ID.', 'superbot' ); ?></li>
-					<li><?php esc_html_e( 'Paste the Site ID below and save. The chat widget appears on your public site.', 'superbot' ); ?></li>
-					<li><?php esc_html_e( 'Optionally, connect the secure store feeds below so SuperBot can answer product and order questions.', 'superbot' ); ?></li>
-				</ol>
-				<p><a href="<?php echo esc_url( $dashboard_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open setup guide', 'superbot' ); ?></a></p>
 			</div>
 
 			<form method="post" action="options.php">
@@ -416,6 +408,141 @@ class Superbot_AI_Settings {
 				</form>
 			</div>
 
+		</div>
+		<?php
+	}
+
+	/**
+	 * Build the three "go live" steps from the saved settings only (no remote
+	 * calls). Each step has a status and exactly one link-styled action.
+	 *
+	 * @param array  $settings      Saved settings (superbot_ai_get_settings()).
+	 * @param string $dashboard_url SuperBot setup guide URL.
+	 * @return array[]
+	 */
+	private static function checklist_steps( $settings, $dashboard_url ) {
+		$has_site_id = '' !== trim( (string) $settings['site_id'] );
+		$enabled     = ! empty( $settings['enabled'] );
+
+		$steps = array();
+
+		$steps[] = array(
+			'done'     => $has_site_id,
+			'title'    => __( 'Connect your SuperBot account', 'superbot' ),
+			'detail'   => $has_site_id
+				? __( 'Your Site ID is saved, so this site uses your SuperBot workspace.', 'superbot' )
+				: __( 'Sign in to SuperBot, copy your Site ID from the setup guide, and paste it in Widget settings below.', 'superbot' ),
+			'label'    => $has_site_id ? __( 'Change Site ID', 'superbot' ) : __( 'Get your Site ID', 'superbot' ),
+			'url'      => $has_site_id ? '#superbot-ai-site-id' : $dashboard_url,
+			'external' => ! $has_site_id,
+		);
+
+		if ( ! $has_site_id ) {
+			$widget_detail = __( 'Paste your Site ID below first. The widget needs it to know which workspace to answer from.', 'superbot' );
+			$widget_label  = __( 'Paste your Site ID', 'superbot' );
+			$widget_url    = '#superbot-ai-site-id';
+			$widget_ext    = false;
+		} elseif ( ! $enabled ) {
+			$widget_detail = __( 'The widget is switched off. Tick "Enable widget" below and click Save settings.', 'superbot' );
+			$widget_label  = __( 'Turn on the widget', 'superbot' );
+			$widget_url    = '#superbot-ai-enabled';
+			$widget_ext    = false;
+		} else {
+			$widget_detail = __( 'The chat widget is on for your public pages. If you use a caching plugin, clear its cache once.', 'superbot' );
+			$widget_label  = __( 'View my site', 'superbot' );
+			$widget_url    = home_url( '/' );
+			$widget_ext    = true;
+		}
+		$steps[] = array(
+			'done'     => $has_site_id && $enabled,
+			'title'    => __( 'Show the widget on your site', 'superbot' ),
+			'detail'   => $widget_detail,
+			'label'    => $widget_label,
+			'url'      => $widget_url,
+			'external' => $widget_ext,
+		);
+
+		$steps[] = array(
+			'done'     => false,
+			'ongoing'  => true,
+			'title'    => __( 'Train your AI', 'superbot' ),
+			'detail'   => __( 'Add your FAQs, policies and tone in the SuperBot dashboard so answers sound like you.', 'superbot' ),
+			'label'    => __( 'Open SuperBot dashboard', 'superbot' ),
+			'url'      => 'https://superbotapp.ai/dashboard/training',
+			'external' => true,
+		);
+
+		return $steps;
+	}
+
+	/**
+	 * Compact "3 steps to go live" checklist at the top of the settings page.
+	 * The first unfinished step is marked current and gets the primary button.
+	 *
+	 * @param array  $settings      Saved settings.
+	 * @param string $dashboard_url SuperBot setup guide URL.
+	 */
+	private static function render_checklist( $settings, $dashboard_url ) {
+		$steps   = self::checklist_steps( $settings, $dashboard_url );
+		$current = -1;
+		$done    = 0;
+		$live    = true;
+		foreach ( $steps as $index => $step ) {
+			if ( $step['done'] ) {
+				++$done;
+			} elseif ( -1 === $current ) {
+				$current = $index;
+			}
+			if ( ! $step['done'] && empty( $step['ongoing'] ) ) {
+				$live = false;
+			}
+		}
+		?>
+		<div class="superbot-ai-card superbot-ai-golive">
+			<div class="superbot-ai-golive-head">
+				<h2><?php echo $live ? esc_html__( "You're live", 'superbot' ) : esc_html__( '3 steps to go live', 'superbot' ); ?></h2>
+				<span class="superbot-ai-golive-progress">
+					<?php
+					if ( $live ) {
+						esc_html_e( 'Keep training your AI to improve its answers.', 'superbot' );
+					} else {
+						/* translators: 1: number of finished steps, 2: total number of steps. */
+						echo esc_html( sprintf( __( '%1$d of %2$d done', 'superbot' ), $done, count( $steps ) ) );
+					}
+					?>
+				</span>
+			</div>
+			<ol class="superbot-ai-golive-list">
+				<?php
+				foreach ( $steps as $index => $step ) :
+					if ( $step['done'] ) {
+						$state = 'done';
+					} elseif ( $index === $current ) {
+						$state = 'current';
+					} else {
+						$state = 'todo';
+					}
+					?>
+					<li class="superbot-ai-golive-step is-<?php echo esc_attr( $state ); ?>"<?php echo 'current' === $state ? ' aria-current="step"' : ''; ?>>
+						<span class="superbot-ai-golive-marker" aria-hidden="true"><?php echo $step['done'] ? '&#10003;' : esc_html( number_format_i18n( $index + 1 ) ); ?></span>
+						<div class="superbot-ai-golive-copy">
+							<strong><?php echo esc_html( $step['title'] ); ?></strong>
+							<?php if ( 'done' === $state ) : ?>
+								<span class="superbot-ai-status superbot-ai-status-ready"><?php esc_html_e( 'Done', 'superbot' ); ?></span>
+							<?php elseif ( 'current' === $state ) : ?>
+								<span class="superbot-ai-status superbot-ai-status-waiting"><?php esc_html_e( 'Next step', 'superbot' ); ?></span>
+							<?php endif; ?>
+							<p class="description"><?php echo esc_html( $step['detail'] ); ?></p>
+						</div>
+						<a class="button<?php echo 'current' === $state ? ' button-primary' : ''; ?>" href="<?php echo esc_url( $step['url'] ); ?>"<?php echo $step['external'] ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>>
+							<?php echo esc_html( $step['label'] ); ?>
+							<?php if ( $step['external'] ) : ?>
+								<span class="screen-reader-text"><?php esc_html_e( '(opens in a new tab)', 'superbot' ); ?></span>
+							<?php endif; ?>
+						</a>
+					</li>
+				<?php endforeach; ?>
+			</ol>
 		</div>
 		<?php
 	}

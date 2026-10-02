@@ -26,7 +26,7 @@ if ( is_array( $superbot_ai_settings ) && ! empty( $superbot_ai_settings['site_i
 					'event'          => 'uninstalled',
 					'site_id'        => trim( (string) $superbot_ai_settings['site_id'] ),
 					'site_url'       => home_url( '/' ),
-					'plugin_version' => '1.3.1',
+					'plugin_version' => '1.3.2',
 					'wp_version'     => get_bloginfo( 'version' ),
 				)
 			),

@@ -37,6 +37,25 @@
 
 .superbot-ai-wrap .button-primary { background: #1d2327; border-color: #1d2327; }
 
+/* "3 steps to go live" checklist (render_checklist). Flat: outline + fill only. */
+.superbot-ai-golive-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.superbot-ai-golive-progress { font-weight: 600; color: #50575e; }
+.superbot-ai-golive-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.superbot-ai-golive-step { display: flex; align-items: center; gap: 14px; margin: 0; padding: 12px 14px; border: 1px solid #e2e4e7; border-radius: 10px; }
+.superbot-ai-golive-step.is-current { border: 2px solid #f8bf30; padding: 11px 13px; }
+.superbot-ai-golive-marker { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 30px; height: 30px; border-radius: 999px; border: 1px solid #c3c4c7; font-weight: 600; color: #50575e; }
+.superbot-ai-golive-step.is-current .superbot-ai-golive-marker { background: #f8bf30; border-color: #f8bf30; color: #1d2327; }
+.superbot-ai-golive-step.is-done .superbot-ai-golive-marker { background: #d1e7dd; border-color: #d1e7dd; color: #0f5132; }
+.superbot-ai-golive-copy { flex: 1 1 auto; min-width: 0; }
+.superbot-ai-golive-copy strong { margin-right: 6px; }
+.superbot-ai-golive-copy .description { margin: 4px 0 0; }
+.superbot-ai-golive-step .button { flex: 0 0 auto; }
+.superbot-ai-wrap .superbot-ai-golive-step .button-primary { background: #f8bf30; border-color: #f8bf30; color: #1d2327; }
+@media (max-width: 600px) {
+  .superbot-ai-golive-step { flex-wrap: wrap; }
+  .superbot-ai-golive-step .button { margin-left: 44px; }
+}
+
 /* The admin colour schemes with a dark menu still render the content area
    light, so only the card chrome needs adjusting for high-contrast mode. */
 @media (prefers-contrast: more) {
