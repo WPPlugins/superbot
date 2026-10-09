@@ -15,7 +15,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 $superbot_ai_settings = get_option( 'superbot_ai_settings', array() );
 if ( is_array( $superbot_ai_settings ) && ! empty( $superbot_ai_settings['site_id'] ) ) {
 	$superbot_ai_api_base = ! empty( $superbot_ai_settings['api_base'] ) ? esc_url_raw( untrailingslashit( (string) $superbot_ai_settings['api_base'] ) ) : '';
-	wp_remote_post(
+	wp_safe_remote_post(
 		( '' !== $superbot_ai_api_base ? $superbot_ai_api_base : 'https://superbotapp.ai' ) . '/api/plugin/status',
 		array(
 			'timeout'  => 3,
@@ -26,7 +26,7 @@ if ( is_array( $superbot_ai_settings ) && ! empty( $superbot_ai_settings['site_i
 					'event'          => 'uninstalled',
 					'site_id'        => trim( (string) $superbot_ai_settings['site_id'] ),
 					'site_url'       => home_url( '/' ),
-					'plugin_version' => '1.3.2',
+					'plugin_version' => '1.3.3',
 					'wp_version'     => get_bloginfo( 'version' ),
 				)
 			),

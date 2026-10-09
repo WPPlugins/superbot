@@ -6,7 +6,7 @@ Tested up to: 7.1
 Requires PHP: 7.4
 WC requires at least: 8.0
 WC tested up to: 11.1
-Stable tag: 1.3.2
+Stable tag: 1.3.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -90,6 +90,9 @@ Yes. Return false from the `superbot_ai_show_widget` filter to suppress it for a
 
 == Changelog ==
 
+= 1.3.3 =
+* Security hardening: status updates to SuperBot use WordPress's safe remote request (no internal addresses), and password-protected posts are no longer included in the content feed.
+
 = 1.3.2 =
 * The settings screen now opens with a three-step checklist (connect your SuperBot account, widget showing on your site, train your AI), each with its status and one button, so it is always clear what to do next.
 
@@ -126,6 +129,9 @@ Yes. Return false from the `superbot_ai_show_widget` filter to suppress it for a
 * Initial release: widget injection, settings page, secure products and order-status feeds for AI Connect.
 
 == Upgrade Notice ==
+
+= 1.3.3 =
+Security hardening: safer outbound requests, and password-protected posts are left out of the content feed. Recommended for all sites.
 
 = 1.3.2 =
 A clearer settings screen: a three-step checklist shows exactly what is left to go live. No new data is sent.

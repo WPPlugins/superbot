@@ -275,6 +275,22 @@ class Superbot_AI_REST {
 		);
 
 		$products      = is_object( $result ) && isset( $result->products ) ? $result->products : array();
+		// Password-protected and catalog-hidden products are not public on the
+		// storefront, so they must not reach the chatbot's product feed either.
+		$products = array_values(
+			array_filter(
+				$products,
+				static function ( $product ) {
+					if ( ! is_object( $product ) || ! method_exists( $product, 'get_id' ) ) {
+						return false;
+					}
+					if ( '' !== (string) get_post_field( 'post_password', $product->get_id() ) ) {
+						return false;
+					}
+					return ! ( method_exists( $product, 'get_catalog_visibility' ) && 'hidden' === $product->get_catalog_visibility() );
+				}
+			)
+		);
 		$total         = is_object( $result ) && isset( $result->total ) ? absint( $result->total ) : count( $products );
 		$max_num_pages = is_object( $result ) && isset( $result->max_num_pages ) ? absint( $result->max_num_pages ) : 1;
 		$items         = array();
@@ -434,6 +450,7 @@ class Superbot_AI_REST {
 				'orderby'                => 'date',
 				'order'                  => 'DESC',
 				'ignore_sticky_posts'    => true,
+				'has_password'           => false,
 				'no_found_rows'          => false,
 				'update_post_meta_cache' => false,
 				'update_post_term_cache' => false,
