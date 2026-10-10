@@ -28,6 +28,16 @@ class Superbot_AI_Settings {
 	const WORDPRESS_ORG_REVIEW_URL = 'https://wordpress.org/support/plugin/superbot/reviews/#new-post';
 
 	/**
+	 * Where a new owner gets a Site ID. Signed-in visitors are sent straight on
+	 * to the setup guide (which shows the Site ID); everyone else can create a
+	 * free account or switch to Log in, and lands there afterwards.
+	 */
+	const GET_SITE_ID_URL = 'https://superbotapp.ai/signup?next=/dashboard/setup-guide';
+
+	/** Transient set on activation; shows the one-time "finish setup" notice. */
+	const ACTIVATION_NOTICE_TRANSIENT = 'superbot_ai_activation_notice';
+
+	/**
 	 * Set by add_menu(); used to load assets on this screen only.
 	 *
 	 * @var string
@@ -43,6 +53,7 @@ class Superbot_AI_Settings {
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
 		add_action( 'admin_post_superbot_ai_rotate_feed_token', array( __CLASS__, 'handle_rotate_feed_token' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'render_review_notice' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'render_activation_notice' ) );
 		add_action( 'wp_ajax_' . self::REVIEW_ACTION, array( __CLASS__, 'ajax_dismiss_review' ) );
 		add_action( 'admin_post_' . self::REVIEW_ACTION, array( __CLASS__, 'handle_dismiss_review' ) );
 		add_filter(
@@ -154,7 +165,18 @@ class Superbot_AI_Settings {
 		}
 
 		$clean            = array();
-		$clean['site_id'] = isset( $input['site_id'] ) ? sanitize_text_field( wp_unslash( $input['site_id'] ) ) : '';
+		$raw_site_id      = isset( $input['site_id'] ) ? sanitize_text_field( wp_unslash( $input['site_id'] ) ) : '';
+		$clean['site_id'] = self::normalize_site_id( $raw_site_id );
+		if ( '' !== trim( $raw_site_id ) && '' === $clean['site_id'] ) {
+			// Keep the working ID rather than saving a typo that would show a
+			// chat bubble no workspace answers.
+			$previous         = get_option( SUPERBOT_AI_OPTION_SETTINGS, array() );
+			$clean['site_id'] = is_array( $previous ) && isset( $previous['site_id'] ) ? (string) $previous['site_id'] : '';
+			self::add_settings_error_once(
+				'superbot_ai_invalid_site_id',
+				__( "That doesn't look like a SuperBot Site ID, so it was not saved. A Site ID is 32 letters and numbers (sometimes with dashes). Copy it from the setup guide in your SuperBot dashboard and try again.", 'superbot' )
+			);
+		}
 		$clean['enabled'] = empty( $input['enabled'] ) ? 0 : 1;
 
 		$hide_on          = isset( $input['hide_on'] ) ? sanitize_text_field( wp_unslash( $input['hide_on'] ) ) : '';
@@ -168,6 +190,75 @@ class Superbot_AI_Settings {
 		$clean['api_base'] = untrailingslashit( $api_base );
 
 		return $clean;
+	}
+
+	/**
+	 * Turn what an owner pasted into a Site ID, or '' when it is not one.
+	 * Accepts the bare ID (32 hex characters, or the dashed UUID form) and, as a
+	 * convenience, the whole install snippet, from which data-site-id is read.
+	 *
+	 * @param string $value Raw input.
+	 * @return string Lower-case Site ID, or ''.
+	 */
+	public static function normalize_site_id( $value ) {
+		$value = trim( (string) $value, " \t\n\r\0\x0B\"'" );
+		if ( '' === $value ) {
+			return '';
+		}
+		if ( preg_match( '/data-site-id\s*=\s*["\']?([0-9a-fA-F-]{32,36})/', $value, $match ) ) {
+			$value = $match[1];
+		}
+		if ( preg_match( '/^(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i', $value ) ) {
+			return strtolower( $value );
+		}
+		return '';
+	}
+
+	/**
+	 * Add a settings error unless it was already added in this request. The
+	 * sanitize callback can run twice on one save (WordPress calls it again
+	 * when the option has to be created), which would show the message twice.
+	 *
+	 * @param string $code    Error code.
+	 * @param string $message Message shown to the admin.
+	 */
+	private static function add_settings_error_once( $code, $message ) {
+		foreach ( get_settings_errors( SUPERBOT_AI_OPTION_SETTINGS ) as $error ) {
+			if ( isset( $error['code'] ) && $code === $error['code'] ) {
+				return;
+			}
+		}
+		add_settings_error( SUPERBOT_AI_OPTION_SETTINGS, $code, $message, 'error' );
+	}
+
+	/**
+	 * One-time notice after activation, on any admin screen except this
+	 * plugin's own, pointing at the one thing left to do. Shown once (the
+	 * transient is deleted when it renders) and only while no Site ID is set.
+	 */
+	public static function render_activation_notice() {
+		if ( ! get_transient( self::ACTIVATION_NOTICE_TRANSIENT ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( $screen && '' !== self::$hook_suffix && $screen->id === self::$hook_suffix ) {
+			delete_transient( self::ACTIVATION_NOTICE_TRANSIENT );
+			return;
+		}
+		delete_transient( self::ACTIVATION_NOTICE_TRANSIENT );
+		$settings = superbot_ai_get_settings();
+		if ( '' !== trim( (string) $settings['site_id'] ) ) {
+			return;
+		}
+		?>
+		<div class="notice notice-info is-dismissible">
+			<p>
+				<strong><?php esc_html_e( 'SuperBot AI is active.', 'superbot' ); ?></strong>
+				<?php esc_html_e( 'One step left: add your Site ID so the chat widget appears on your site.', 'superbot' ); ?>
+				<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_SLUG ) ); ?>"><?php esc_html_e( 'Finish setup', 'superbot' ); ?></a>
+			</p>
+		</div>
+		<?php
 	}
 
 	/**
@@ -337,6 +428,15 @@ class Superbot_AI_Settings {
 			<?php // WordPress moves admin notices to just after this marker, so they sit below the header instead of splitting it. ?>
 			<hr class="wp-header-end">
 
+			<?php
+			// "Settings saved." and Site ID errors. WordPress prints these by
+			// itself only on pages under Settings (the WooCommerce.com build
+			// without WooCommerce), so print them everywhere else.
+			if ( ! isset( $GLOBALS['parent_file'] ) || 'options-general.php' !== $GLOBALS['parent_file'] ) {
+				settings_errors();
+			}
+			?>
+
 			<?php if ( $just_rotated ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Your feed token was rotated. Update the URLs in SuperBot before using the old links again.', 'superbot' ); ?></p></div>
 			<?php endif; ?>
@@ -354,9 +454,13 @@ class Superbot_AI_Settings {
 						<?php esc_html_e( 'Add a Site ID and enable the widget to finish installation.', 'superbot' ); ?>
 					<?php endif; ?>
 				</p>
-				<p class="description"><?php esc_html_e( 'All conversations, knowledge, automations, team tools, analytics, and billing live in the shared SuperBot dashboard, so your WooCommerce store receives the same full product as every other platform.', 'superbot' ); ?></p>
+				<p class="description"><?php esc_html_e( 'All conversations, knowledge, automations, team tools, analytics, and billing live in the shared SuperBot dashboard, so your site gets the same full product as every other platform.', 'superbot' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Every account starts on the Free plan: 200 conversations a month, no card needed. Starter is $25/month or $240/year for 2,000 conversations; Pro is $60/month or $576/year for unlimited. Every feature is on every plan.', 'superbot' ); ?></p>
 				<p>
-					<a class="button button-primary" href="<?php echo esc_url( $dashboard_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open SuperBot dashboard', 'superbot' ); ?></a>
+					<a class="button button-primary" href="<?php echo esc_url( $dashboard_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open SuperBot dashboard', 'superbot' ); ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'superbot' ); ?></span></a>
+					<?php if ( $widget_ready ) : ?>
+						<a class="button" href="<?php echo esc_url( 'https://superbotapp.ai/dashboard/chats' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open inbox', 'superbot' ); ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'superbot' ); ?></span></a>
+					<?php endif; ?>
 					<?php if ( 'woocommerce.com' === SUPERBOT_AI_DISTRIBUTION ) : ?>
 						<a class="button" href="<?php echo esc_url( 'https://superbotapp.ai/dashboard/billing?via=woocommerce' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Plans & billing (WooCommerce.com)', 'superbot' ); ?></a>
 					<?php endif; ?>
@@ -370,7 +474,12 @@ class Superbot_AI_Settings {
 					<div class="superbot-ai-field">
 						<label class="superbot-ai-label" for="superbot-ai-site-id"><?php esc_html_e( 'Site ID', 'superbot' ); ?></label>
 						<input type="text" id="superbot-ai-site-id" name="<?php echo esc_attr( SUPERBOT_AI_OPTION_SETTINGS ); ?>[site_id]" value="<?php echo esc_attr( $settings['site_id'] ); ?>" placeholder="<?php esc_attr_e( 'Paste your Site ID here', 'superbot' ); ?>" />
-						<p class="description"><?php esc_html_e( 'Your SuperBot workspace UUID. Find it in the setup guide.', 'superbot' ); ?></p>
+						<p class="description">
+							<?php esc_html_e( 'Copy it from the setup guide in your SuperBot dashboard. You can also paste the whole install snippet; the Site ID is read from it.', 'superbot' ); ?>
+							<?php if ( '' === trim( (string) $settings['site_id'] ) ) : ?>
+								<a href="<?php echo esc_url( self::GET_SITE_ID_URL ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Get your Site ID (free account)', 'superbot' ); ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'superbot' ); ?></span></a>
+							<?php endif; ?>
+						</p>
 					</div>
 					<div class="superbot-ai-field">
 						<label for="superbot-ai-enabled"><input type="checkbox" id="superbot-ai-enabled" name="<?php echo esc_attr( SUPERBOT_AI_OPTION_SETTINGS ); ?>[enabled]" value="1" <?php checked( ! empty( $settings['enabled'] ) ); ?> /> <?php esc_html_e( 'Enable widget', 'superbot' ); ?></label>
@@ -431,9 +540,9 @@ class Superbot_AI_Settings {
 			'title'    => __( 'Connect your SuperBot account', 'superbot' ),
 			'detail'   => $has_site_id
 				? __( 'Your Site ID is saved, so this site uses your SuperBot workspace.', 'superbot' )
-				: __( 'Sign in to SuperBot, copy your Site ID from the setup guide, and paste it in Widget settings below.', 'superbot' ),
+				: __( 'Create a free SuperBot account (or log in), copy your Site ID from the setup guide, and paste it in Widget settings below.', 'superbot' ),
 			'label'    => $has_site_id ? __( 'Change Site ID', 'superbot' ) : __( 'Get your Site ID', 'superbot' ),
-			'url'      => $has_site_id ? '#superbot-ai-site-id' : $dashboard_url,
+			'url'      => $has_site_id ? '#superbot-ai-site-id' : self::GET_SITE_ID_URL,
 			'external' => ! $has_site_id,
 		);
 
@@ -448,8 +557,8 @@ class Superbot_AI_Settings {
 			$widget_url    = '#superbot-ai-enabled';
 			$widget_ext    = false;
 		} else {
-			$widget_detail = __( 'The chat widget is on for your public pages. If you use a caching plugin, clear its cache once.', 'superbot' );
-			$widget_label  = __( 'View my site', 'superbot' );
+			$widget_detail = __( 'The chat widget is on for your public pages. Open your site and ask SuperBot a question to see it answer. If you use a caching plugin, clear its cache once.', 'superbot' );
+			$widget_label  = __( 'Try a test chat', 'superbot' );
 			$widget_url    = home_url( '/' );
 			$widget_ext    = true;
 		}

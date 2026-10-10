@@ -6,7 +6,7 @@ Tested up to: 7.1
 Requires PHP: 7.4
 WC requires at least: 8.0
 WC tested up to: 11.1
-Stable tag: 1.3.3
+Stable tag: 1.3.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -44,8 +44,8 @@ This plugin connects to SuperBot at `superbotapp.ai` to provide the chat widget.
 == Installation ==
 
 1. Install and activate the plugin through the WordPress Plugins screen, or upload the `superbot` folder to `/wp-content/plugins/`.
-2. Sign in at superbotapp.ai and open Dashboard -> Setup Guide to copy your Site ID.
-3. In WordPress, go to SuperBot AI, paste the Site ID, enable the widget, and save.
+2. Create a free account at superbotapp.ai (or sign in) and open Dashboard -> Setup Guide to copy your Site ID. The plugin's SuperBot AI screen links straight there.
+3. In WordPress, go to SuperBot AI, paste the Site ID (or the whole install snippet), enable the widget, and save. Then open your site and ask the chat a question.
 4. Optional: copy the Store metadata, Products, and Orders API URLs into SuperBot Dashboard -> Settings -> AI Connect.
 5. Keep those URLs private. If one is ever shared, rotate the feed token from the SuperBot AI settings page and update the dashboard connection.
 
@@ -90,6 +90,10 @@ Yes. Return false from the `superbot_ai_show_widget` filter to suppress it for a
 
 == Changelog ==
 
+= 1.3.4 =
+* Easier setup: a one-time notice after activation points to the setup screen, "Get your Site ID" now leads to sign-up for new users, and the Site ID is checked when you save (pasting the whole install snippet also works).
+* Save and error messages now show on the settings screen, plus a plan summary and quick links to your inbox and a test chat.
+
 = 1.3.3 =
 * Security hardening: status updates to SuperBot use WordPress's safe remote request (no internal addresses), and password-protected posts are no longer included in the content feed.
 
@@ -129,6 +133,9 @@ Yes. Return false from the `superbot_ai_show_widget` filter to suppress it for a
 * Initial release: widget injection, settings page, secure products and order-status feeds for AI Connect.
 
 == Upgrade Notice ==
+
+= 1.3.4 =
+Easier first-time setup: activation notice, Site ID checked on save, and clearer status messages.
 
 = 1.3.3 =
 Security hardening: safer outbound requests, and password-protected posts are left out of the content feed. Recommended for all sites.

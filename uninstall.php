@@ -38,6 +38,7 @@ delete_option( 'superbot_ai_settings' );
 delete_option( 'superbot_ai_feed_token' );
 delete_option( 'superbot_ai_status_version' );
 delete_option( 'superbot_ai_connected_at' );
+delete_transient( 'superbot_ai_activation_notice' );
 delete_metadata( 'user', 0, 'superbot_ai_review_notice_dismissed', '', true );
 
 // Failed-order-lookup counters (one options row per caller per window).
