@@ -2,23 +2,49 @@
 Contributors: superbotai
 Tags: chatbot, ai chatbot, woocommerce, live chat, customer support
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 WC requires at least: 8.0
 WC tested up to: 11.1
-Stable tag: 1.3.4
+Stable tag: 1.3.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-AI chatbot and live chat for WordPress and WooCommerce. Answers product and order questions from your own store content, with human handoff.
+AI chatbot and live chat for WordPress and WooCommerce. Answers visitors from your own content, checks order status, and hands off to your team.
 
 == Description ==
 
-SuperBot AI adds the SuperBot support chat widget to a WordPress site. The widget is configured from your SuperBot workspace at superbotapp.ai, where your full inbox, knowledge, automations, CRM, team, analytics, integrations, and billing tools live.
+SuperBot adds an AI chatbot and live chat to your WordPress site. It answers visitors from your own pages, policies and approved answers, links to the source it used, and passes the conversation to your team when a person is needed.
 
-For WooCommerce, the plugin also exposes secure, read-only feeds that SuperBot can use for product and order-aware support. The catalog supports pagination and optional variation details; order lookup requires both the order number and the exact billing email.
+**What your visitors get**
 
-**Features**
+* Answers from your own content at any hour, with a link to the page the answer came from.
+* On WooCommerce stores, answers about your products from your catalog, and order status with an order number and the matching billing email.
+* A person when they ask for one. The chat carries on with your team, with the earlier messages attached.
+* A widget in their language, from 35 selectable widget languages.
+
+**What you get**
+
+* One shared inbox for AI and live conversations, for an unlimited team on every plan.
+* Training you control: add pages, policies, FAQs and documents, approve exact answers, and test a question before visitors ask it.
+* A widget that matches your site: colour, label, greeting and position.
+* A free plan with 200 conversations a month. Starter is $25 a month for 2,000 conversations and Pro is $60 a month for unlimited conversations. Every plan includes every feature.
+
+AI answers can be incomplete or wrong. Review your content and test the questions your customers ask before you launch; your team can take over any conversation.
+
+**Set up in three steps**
+
+1. Install and activate the plugin.
+2. Create a free SuperBot account and copy your Site ID from Dashboard -> Setup Guide.
+3. Paste the Site ID on the SuperBot AI screen, enable the widget and save. The chat appears on your public site.
+
+The widget, inbox, training and billing are managed in your SuperBot workspace at [superbotapp.ai](https://superbotapp.ai/ai-chatbot-for/wordpress). You can also test SuperBot on your own WordPress site with zero sign-up at [superbotapp.ai/try](https://superbotapp.ai/try).
+
+**For WooCommerce**
+
+The plugin exposes secure, read-only feeds that SuperBot uses for product and order answers once you add them to your SuperBot workspace. The catalog supports pagination and optional variation details; order lookup requires both the order number and the exact billing email.
+
+**Plugin features**
 
 * One-field widget setup: paste your SuperBot Site ID and the chat widget appears on your public site.
 * Enable/disable switch and per-page hiding by slug or ID.
@@ -44,7 +70,7 @@ This plugin connects to SuperBot at `superbotapp.ai` to provide the chat widget.
 == Installation ==
 
 1. Install and activate the plugin through the WordPress Plugins screen, or upload the `superbot` folder to `/wp-content/plugins/`.
-2. Create a free account at superbotapp.ai (or sign in) and open Dashboard -> Setup Guide to copy your Site ID. The plugin's SuperBot AI screen links straight there.
+2. Create a free account at [superbotapp.ai](https://superbotapp.ai/ai-chatbot-for/wordpress) (or test your site live first at [superbotapp.ai/try](https://superbotapp.ai/try)) and open Dashboard -> Setup Guide to copy your Site ID. The plugin's SuperBot AI screen links straight there.
 3. In WordPress, go to SuperBot AI, paste the Site ID (or the whole install snippet), enable the widget, and save. Then open your site and ask the chat a question.
 4. Optional: copy the Store metadata, Products, and Orders API URLs into SuperBot Dashboard -> Settings -> AI Connect.
 5. Keep those URLs private. If one is ever shared, rotate the feed token from the SuperBot AI settings page and update the dashboard connection.
@@ -81,14 +107,17 @@ Yes. Return false from the `superbot_ai_show_widget` filter to suppress it for a
 
 == Screenshots ==
 
-1. The chat widget on a demo store page, answering from the store's own returns policy with a link to the source.
-2. A visitor who asked for a person, in the shared SuperBot inbox with a teammate's reply.
-3. AI training: the approved answers SuperBot uses, with a tester to check a question before visitors ask it.
-4. Knowledge: the policies, guides and page text SuperBot reads before it answers.
-5. Widget design: colour, label, greeting and position.
-6. The SuperBot AI plugin screen in WordPress admin: connection status and Site ID.
+1. The chat widget answering a visitor's question from the site's own products, pages and policies.
+2. Human handoff: a teammate joins the same chat when a visitor asks for a person.
+3. The shared SuperBot inbox, where your team replies, assigns an owner and sets priority.
+4. Order status in the chat: a shopper looks up an order with its number and matching email.
+5. Widget design: match the chat to your brand's colour, label and greeting.
+6. Multilingual chat: the widget speaks your visitors' language.
 
 == Changelog ==
+
+= 1.3.5 =
+* Translation-ready: the plugin now ships a translation template (languages/superbot.pot) so the admin screens can be translated into your site language.
 
 = 1.3.4 =
 * Easier setup: a one-time notice after activation points to the setup screen, "Get your Site ID" now leads to sign-up for new users, and the Site ID is checked when you save (pasting the whole install snippet also works).
@@ -133,6 +162,9 @@ Yes. Return false from the `superbot_ai_show_widget` filter to suppress it for a
 * Initial release: widget injection, settings page, secure products and order-status feeds for AI Connect.
 
 == Upgrade Notice ==
+
+= 1.3.5 =
+Translation-ready admin screens (ships a .pot template).
 
 = 1.3.4 =
 Easier first-time setup: activation notice, Site ID checked on save, and clearer status messages.

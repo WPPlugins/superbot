@@ -3,7 +3,7 @@
  * Plugin Name:       SuperBot AI Chatbot & Live Chat
  * Plugin URI:        https://superbotapp.ai/ai-chatbot-for/wordpress
  * Description:       Add the SuperBot AI support chat widget to your WordPress or WooCommerce store, with optional store-aware answers about products and orders.
- * Version:           1.3.4
+ * Version:           1.3.5
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * WC requires at least: 8.0
@@ -13,6 +13,7 @@
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       superbot
+ * Domain Path:       /languages
  *
  * @package SuperBot_AI
  */
@@ -21,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SUPERBOT_AI_VERSION', '1.3.4' );
+define( 'SUPERBOT_AI_VERSION', '1.3.5' );
 define( 'SUPERBOT_AI_OPTION_STATUS_VERSION', 'superbot_ai_status_version' );
 define( 'SUPERBOT_AI_PLUGIN_FILE', __FILE__ );
 define( 'SUPERBOT_AI_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );

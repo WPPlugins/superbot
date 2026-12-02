@@ -1,0 +1,326 @@
+# Copyright (C) 2026 SuperBot
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: SuperBot AI Chatbot & Live Chat 1.3.4\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/superbot\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-10-13T18:48:10+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: superbot makepot.mjs\n"
+"X-Domain: superbot\n"
+
+#. Plugin Name of the plugin
+#: superbot-ai.php
+msgid "SuperBot AI Chatbot & Live Chat"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: superbot-ai.php
+msgid "https://superbotapp.ai/ai-chatbot-for/wordpress"
+msgstr ""
+
+#. Description of the plugin
+#: superbot-ai.php
+msgid "Add the SuperBot AI support chat widget to your WordPress or WooCommerce store, with optional store-aware answers about products and orders."
+msgstr ""
+
+#. Author of the plugin
+#: superbot-ai.php
+msgid "SuperBot"
+msgstr ""
+
+#. Author URI of the plugin
+#: superbot-ai.php
+msgid "https://superbotapp.ai"
+msgstr ""
+
+#: includes/class-superbot-ai-rest.php:118
+msgid "Invalid or missing token."
+msgstr ""
+
+#: includes/class-superbot-ai-rest.php:592
+msgid "WooCommerce is not active on this site."
+msgstr ""
+
+#: includes/class-superbot-ai-rest.php:601
+msgid "Order not found."
+msgstr ""
+
+#: includes/class-superbot-ai-rest.php:610
+msgid "Too many failed order lookups. Try again shortly."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:76 includes/class-superbot-ai-settings.php:77 includes/class-superbot-ai-settings.php:85 includes/class-superbot-ai-settings.php:86 includes/class-superbot-ai-settings.php:424
+msgid "SuperBot AI"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:135
+msgid "Settings"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:177
+msgid "That doesn't look like a SuperBot Site ID, so it was not saved. A Site ID is 32 letters and numbers (sometimes with dashes). Copy it from the setup guide in your SuperBot dashboard and try again."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:256
+msgid "SuperBot AI is active."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:257
+msgid "One step left: add your Site ID so the chat widget appears on your site."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:258
+msgid "Finish setup"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:270 includes/class-superbot-ai-settings.php:389
+msgid "You are not allowed to do that."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:353
+msgid "SuperBot has been answering your visitors for a week. If it's helping, a short review on WooCommerce.com helps other store owners find it."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:355
+msgid "SuperBot has been answering your visitors for a week. If it's helping, a short review on WordPress.org helps other site owners find it."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:358
+msgid "Leave a review"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:358 includes/class-superbot-ai-settings.php:460 includes/class-superbot-ai-settings.php:462 includes/class-superbot-ai-settings.php:480 includes/class-superbot-ai-settings.php:649
+msgid "(opens in a new tab)"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:359
+msgid "Don't show again"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:425
+msgid "AI support chat for your WordPress or WooCommerce store."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:441
+msgid "Your feed token was rotated. Update the URLs in SuperBot before using the old links again."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:447
+msgid "Connection status"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:450
+msgid "Widget active"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:451
+msgid "The canonical SuperBot widget is configured for this site."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:453
+msgid "Needs setup"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:454
+msgid "Add a Site ID and enable the widget to finish installation."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:457
+msgid "All conversations, knowledge, automations, team tools, analytics, and billing live in the shared SuperBot dashboard, so your site gets the same full product as every other platform."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:458
+msgid "Every account starts on the Free plan: 200 conversations a month, no card needed. Starter is $25/month or $240/year for 2,000 conversations; Pro is $60/month or $576/year for unlimited. Every feature is on every plan."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:460 includes/class-superbot-ai-settings.php:579
+msgid "Open SuperBot dashboard"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:462
+msgid "Open inbox"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:465
+msgid "Plans & billing (WooCommerce.com)"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:473
+msgid "Widget settings"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:475
+msgid "Site ID"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:476
+msgid "Paste your Site ID here"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:478
+msgid "Copy it from the setup guide in your SuperBot dashboard. You can also paste the whole install snippet; the Site ID is read from it."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:480
+msgid "Get your Site ID (free account)"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:485
+msgid "Enable widget"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:486
+msgid "Show the SuperBot chat widget on your public site."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:489
+msgid "Hide on specific pages"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:490
+msgid "e.g. checkout, privacy-policy, 42"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:491
+msgid "Comma-separated page slugs or IDs where the widget should not appear. Optional."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:494
+msgid "API base (advanced)"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:496
+msgid "Leave as the default unless SuperBot support asks you to change it."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:498
+msgid "Save settings"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:503
+msgid "Store-aware answers (AI Connect)"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:504
+msgid "Paste these private URLs into SuperBot Dashboard -> Settings -> AI Connect. The catalog endpoint supports page, per_page, and include_variations=1."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:505
+msgid "Store metadata API URL"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:506
+msgid "Products API URL"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:507
+msgid "Orders API URL"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:510
+msgid "WooCommerce is not active. The catalog feed shares recent posts and pages instead, and order lookup is unavailable until WooCommerce is installed."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:512
+msgid "Keep these URLs private. They include a unique read-only token. Addresses and payment details are never returned by the order endpoint."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:516
+msgid "Rotate feed token"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:540
+msgid "Connect your SuperBot account"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:542
+msgid "Your Site ID is saved, so this site uses your SuperBot workspace."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:543
+msgid "Create a free SuperBot account (or log in), copy your Site ID from the setup guide, and paste it in Widget settings below."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:544
+msgid "Change Site ID"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:544
+msgid "Get your Site ID"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:550
+msgid "Paste your Site ID below first. The widget needs it to know which workspace to answer from."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:551
+msgid "Paste your Site ID"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:555
+msgid "The widget is switched off. Tick \"Enable widget\" below and click Save settings."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:556
+msgid "Turn on the widget"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:560
+msgid "The chat widget is on for your public pages. Open your site and ask SuperBot a question to see it answer. If you use a caching plugin, clear its cache once."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:561
+msgid "Try a test chat"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:567
+msgid "Show the widget on your site"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:577
+msgid "Train your AI"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:578
+msgid "Add your FAQs, policies and tone in the SuperBot dashboard so answers sound like you."
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:612
+msgid "You're live"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:612
+msgid "3 steps to go live"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:616
+msgid "Keep training your AI to improve its answers."
+msgstr ""
+
+#. translators: 1: number of finished steps, 2: total number of steps.
+#: includes/class-superbot-ai-settings.php:619
+#, php-format
+msgid "%1$d of %2$d done"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:640
+msgid "Done"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:642
+msgid "Next step"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:672 includes/class-superbot-ai-settings.php:672
+msgid "Copy"
+msgstr ""
+
+#: includes/class-superbot-ai-settings.php:672
+msgid "Copied"
+msgstr ""
